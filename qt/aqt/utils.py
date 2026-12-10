@@ -120,7 +120,11 @@ def openHelp(section: HelpPageArgument) -> None:
 def openLink(link: str | QUrl) -> None:
     tooltip(tr.qt_misc_loading(), period=1000)
     with no_bundled_libs():
-        QDesktopServices.openUrl(QUrl(link))
+        opened = QDesktopServices.openUrl(QUrl(link))
+    if not opened:
+        # no handler could open the link; let the user open it manually
+        url = link.toString() if isinstance(link, QUrl) else link
+        showText(url, copyBtn=True)
 
 
 class MessageBox(QMessageBox):

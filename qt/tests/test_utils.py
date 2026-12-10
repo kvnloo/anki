@@ -1,7 +1,7 @@
 # Copyright: Anki Software, LLC and contributors
 # License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
-from aqt.qt import QMenu
+from aqt.qt import QMenu, QUrl
 from aqt.utils import qtMenuShortcutWorkaround
 
 
@@ -25,7 +25,7 @@ def test_qt_menu_shortcut_workaround_applies_to_submenus(qapp) -> None:
 
 
 from anki.utils import is_lin
-from aqt.utils import _available_linux_file_manager, show_in_folder
+from aqt.utils import _available_linux_file_manager, openLink, show_in_folder
 
 
 def test_show_in_folder_passes_path_safely(mocker) -> None:
@@ -49,3 +49,37 @@ def test_show_in_folder_passes_path_safely(mocker) -> None:
         for arg in args[:-1]:
             assert path not in arg
         assert not kwargs.get("shell", False)
+
+
+def test_open_link_shows_fallback_dialog_when_open_url_fails(mocker) -> None:
+    mocker.patch("aqt.utils.tr")
+    mocker.patch("aqt.utils.tooltip")
+    mocker.patch("aqt.utils.QDesktopServices.openUrl", return_value=False)
+    show_text = mocker.patch("aqt.utils.showText")
+
+    openLink("https://apps.ankiweb.net/")
+
+    show_text.assert_called_once_with("https://apps.ankiweb.net/", copyBtn=True)
+
+
+def test_open_link_has_no_dialog_when_open_url_succeeds(mocker) -> None:
+    mocker.patch("aqt.utils.tr")
+    mocker.patch("aqt.utils.tooltip")
+    open_url = mocker.patch("aqt.utils.QDesktopServices.openUrl", return_value=True)
+    show_text = mocker.patch("aqt.utils.showText")
+
+    openLink(QUrl("https://apps.ankiweb.net/"))
+
+    open_url.assert_called_once()
+    show_text.assert_not_called()
+
+
+def test_open_link_fallback_accepts_qurl(mocker) -> None:
+    mocker.patch("aqt.utils.tr")
+    mocker.patch("aqt.utils.tooltip")
+    mocker.patch("aqt.utils.QDesktopServices.openUrl", return_value=False)
+    show_text = mocker.patch("aqt.utils.showText")
+
+    openLink(QUrl("https://apps.ankiweb.net/"))
+
+    show_text.assert_called_once_with("https://apps.ankiweb.net/", copyBtn=True)
